@@ -1,0 +1,72 @@
+name: Deploy FROZEN to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Extract FROZEN release
+        run: |
+          test -f .github/FROZEN-release.tar.xz
+          tar -xJf .github/FROZEN-release.tar.xz --strip-components=1
+          test -f package.json
+          test -f src/App.tsx
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify red-item assets
+        run: |
+          npm run verify:data
+          test "$(find public/sounds -name '*.ogg' | wc -l)" -eq 20
+          test "$(find public/icons -name '*.png' | wc -l)" -eq 32
+
+      - name: Build Vite app for GitHub Pages
+        run: GITHUB_PAGES=1 npm run build
+
+      - name: Verify build assets
+        run: |
+          test "$(find dist/sounds -name '*.ogg' | wc -l)" -eq 20
+          test "$(find dist/icons -name '*.png' | wc -l)" -eq 32
+          test -f dist/index.html
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
