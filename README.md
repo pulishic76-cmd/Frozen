@@ -2,34 +2,30 @@
 
 Fan-made browser scanner for red (Mythic / rarity 6) items in Arena Breakout: Infinite.
 
-## Upload release v1.0.2
+## Release contents
 
-The repository is initialized. To add the complete app, extract `FROZEN-release-v1.0.2.zip` on your PC, then copy **the contents inside `FROZEN-red-only`** into this repository's root (not the enclosing folder).
+The complete FROZEN v1.0.2 source package is stored in `.github/FROZEN-release.tar.xz`. The GitHub Actions workflow extracts it, verifies the included data and assets, runs the Vite production build, and deploys the resulting `dist/` directory.
 
-The simplest method is GitHub Desktop:
-1. Open GitHub Desktop and clone `pulishic76-cmd/Frozen`.
-2. Extract the release ZIP.
-3. Copy all files and folders from `FROZEN-red-only` into the cloned `Frozen` folder, merging with the existing README.
-4. Commit to `main` and click **Push origin**.
-
-Do not omit hidden files or folders, especially `.github/workflows/deploy-pages.yml`.
-
-## Enable GitHub Pages
-
-After the files are pushed:
-1. Open **Settings → Pages**.
-2. Set the build and deployment source to **GitHub Actions**.
-3. Open **Actions → Deploy GitHub Pages** and check the build/deploy run.
-
-The workflow verifies the red-item assets, runs the Vite production build, and deploys `dist/`.
-
-Expected site URL: https://pulishic76-cmd.github.io/Frozen/
-
-## Included release data
-
+Included:
 - 32 Mythic / red items
 - 10 sound groups
 - 20 local OGG pickup/drop samples
 - 32 local item icons
 
-Audio matching runs in the browser. This is an independent fan project and is not affiliated with Morefun Studios or Tencent.
+## One-time GitHub Pages setup
+
+1. Open this repository's **Settings → Pages**.
+2. Under **Build and deployment**, choose **GitHub Actions** as the source.
+3. Open **Actions** and rerun the latest **Deploy FROZEN to GitHub Pages** workflow if it does not start automatically.
+
+The workflow already builds the app and publishes the artifact. GitHub Pages must be enabled once in repository settings; the connected GitHub integration cannot enable this repository setting on the owner's behalf.
+
+Expected site URL: https://pulishic76-cmd.github.io/Frozen/
+
+## Technical notes
+
+- Vite base path is configured for the GitHub Pages project URL.
+- The deployment verifies all 20 OGG files and 32 PNG icons before publishing.
+- Audio matching runs in the browser.
+
+This is an independent fan project and is not affiliated with Morefun Studios or Tencent.
