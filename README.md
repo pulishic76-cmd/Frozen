@@ -4,7 +4,7 @@ Fan-made browser scanner for red (Mythic / rarity 6) items in Arena Breakout: In
 
 ## Upload release v1.0.2
 
-The repository is initialized. To add the complete app, extract `FROZEN-red-relic-scanner-v1.0.2.zip` on your PC, then copy **the contents inside `FROZEN-red-only`** into this repository's root (not the enclosing folder).
+The repository is initialized. To add the complete app, extract `FROZEN-release-v1.0.2.zip` on your PC, then copy **the contents inside `FROZEN-red-only`** into this repository's root (not the enclosing folder).
 
 The simplest method is GitHub Desktop:
 1. Open GitHub Desktop and clone `pulishic76-cmd/Frozen`.
