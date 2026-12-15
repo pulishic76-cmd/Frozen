@@ -1,0 +1,19 @@
+name: Inspect FROZEN capture sources
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and print capture files
+        shell: bash
+        run: |
+          mkdir -p /tmp/frozen-src
+          tar -xJf .github/FROZEN-release.tar.xz -C /tmp/frozen-src --strip-components=1
+          for f in src/App.tsx src/utils/audioMatcher.ts src/utils/displayCapture.ts src/components/MicLoopbackFallback.tsx; do
+            echo "===== $f ====="
+            if [ -f "/tmp/frozen-src/$f" ]; then sed -n '1,260p' "/tmp/frozen-src/$f"; else echo "MISSING"; fi
+          done
