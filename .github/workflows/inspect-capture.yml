@@ -1,4 +1,4 @@
-name: Inspect FROZEN capture blocks
+name: Inspect FROZEN mic references
 on:
   push:
     paths:
@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and print relevant code
+      - name: Search mic references
         shell: bash
         run: |
           mkdir -p /tmp/frozen-src
           tar -xJf .github/FROZEN-release.tar.xz -C /tmp/frozen-src --strip-components=1
           cd /tmp/frozen-src
-          echo '===== App 1725-1785 ====='; sed -n '1725,1785p' src/App.tsx
-          echo '===== App 200-215 ====='; sed -n '200,215p' src/App.tsx
-          echo '===== matcher 3650-3790 ====='; sed -n '3650,3790p' src/utils/audioMatcher.ts
-          echo '===== deploy workflow ====='; cat /home/runner/work/Frozen/Frozen/.github/workflows/deploy-pages.yml
-          echo '===== package scripts ====='; cat package.json
+          echo '===== ALL MIC REFERENCES ====='
+          grep -RniE 'MicLoopbackFallback|runVerifyMic|startCaptureFromMic|captureMicWithAudio|suggestMicFallback|verifyMic|Mic / loopback|microphone' src --include='*.tsx' --include='*.ts' | head -250
+          echo '===== App 1680-1810 ====='; sed -n '1680,1810p' src/App.tsx
+          echo '===== App 2500-2850 ====='; sed -n '2500,2850p' src/App.tsx
+          echo '===== AudioVerifyPanel ====='; sed -n '1,280p' src/components/AudioVerifyPanel.tsx
