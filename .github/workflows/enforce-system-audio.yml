@@ -1,0 +1,90 @@
+name: Enforce system-audio-only capture
+on:
+  push:
+    paths:
+      - '.github/workflows/enforce-system-audio.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Patch release archive to disable microphone capture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/frozen-patch
+          python3 - <<'PY'
+          import pathlib, tarfile, tempfile, shutil, re
+          archive = pathlib.Path('.github/FROZEN-release.tar.xz')
+          with tarfile.open(archive, 'r:xz') as tf:
+              members = tf.getmembers()
+              prefix = members[0].name.split('/')[0]
+              root = pathlib.Path('/tmp/frozen-patch/source')
+              root.mkdir(parents=True, exist_ok=True)
+              for m in members:
+                  parts = pathlib.PurePosixPath(m.name).parts
+                  rel = pathlib.Path(*parts[1:]) if parts and parts[0] == prefix else pathlib.Path(*parts)
+                  if not rel.parts:
+                      continue
+                  dest = root / rel
+                  if m.isdir():
+                      dest.mkdir(parents=True, exist_ok=True)
+                  elif m.isfile():
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      src = tf.extractfile(m)
+                      if src:
+                          dest.write_bytes(src.read())
+          # Hard-disable the only getUserMedia capture entry point before it can request permission.
+          mic = root / 'src/utils/micCapture.ts'
+          src = mic.read_text()
+          start = src.index('export async function captureMicWithAudio')
+          body = src.index('{', start)
+          end = src.index('\n}', body) + 2
+          signature = src[start:body]
+          replacement = signature + "{\n  throw new Error('Microphone capture is disabled in FROZEN. Only system/game audio capture is allowed.');\n}"
+          mic.write_text(src[:start] + replacement + src[end:])
+          # Remove the microphone picker component entirely; it must not enumerate or request mic devices.
+          comp = root / 'src/components/MicLoopbackFallback.tsx'
+          comp.write_text("""export function MicLoopbackFallback(_props: {
+            prominent?: boolean;
+            busy?: boolean;
+            expandGuides?: boolean;
+            onUseDevice: (deviceId: string | undefined) => void;
+          }) {
+            return null;
+          }
+          """)
+          # Rebuild the archive with its original top-level folder name.
+          tmp = archive.with_suffix('.tar.xz.tmp')
+          with tarfile.open(tmp, 'w:xz') as tf:
+              tf.add(root, arcname=prefix)
+          tmp.replace(archive)
+          PY
+      - name: Build and verify release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/frozen-build
+          tar -xJf .github/FROZEN-release.tar.xz -C /tmp/frozen-build --strip-components=1
+          cd /tmp/frozen-build
+          npm ci
+          npm run verify:data
+          GITHUB_PAGES=1 npm run build
+      - name: Commit patched release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/FROZEN-release.tar.xz
+          git commit -m "Disable microphone capture; require system audio"
+          git push origin HEAD:main
+      - name: Dispatch Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --ref main
