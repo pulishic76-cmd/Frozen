@@ -11,12 +11,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and print capture files
+      - name: Extract and print capture call sites
         shell: bash
         run: |
           mkdir -p /tmp/frozen-src
           tar -xJf .github/FROZEN-release.tar.xz -C /tmp/frozen-src --strip-components=1
-          for f in src/App.tsx src/utils/audioMatcher.ts src/utils/displayCapture.ts src/components/MicLoopbackFallback.tsx; do
-            echo "===== $f ====="
-            if [ -f "/tmp/frozen-src/$f" ]; then sed -n '1,260p' "/tmp/frozen-src/$f"; else echo "MISSING"; fi
+          cd /tmp/frozen-src
+          echo '===== App capture references ====='
+          grep -nE 'captureMicWithAudio|startMic|startDisplay|captureSource|MicLoopbackFallback|onUseDevice|startListening|startCapture' src/App.tsx || true
+          echo '===== audioMatcher capture references ====='
+          grep -nE 'captureMicWithAudio|captureDisplayWithAudio|startMic|startDisplay|microphone|display' src/utils/audioMatcher.ts || true
+          echo '===== App nearby relevant blocks ====='
+          for n in $(grep -nE 'captureMicWithAudio|startMic|startDisplay|MicLoopbackFallback|onUseDevice' src/App.tsx | cut -d: -f1 | head -30); do
+            a=$((n>12?n-12:1)); b=$((n+35)); sed -n "${a},${b}p" src/App.tsx
           done
+          echo '===== matcher source ====='
+          sed -n '1,300p' src/utils/audioMatcher.ts
