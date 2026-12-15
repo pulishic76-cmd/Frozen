@@ -1,4 +1,4 @@
-name: Inspect FROZEN capture sources
+name: Inspect FROZEN capture blocks
 on:
   push:
     paths:
@@ -11,19 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and print capture call sites
+      - name: Extract and print relevant code
         shell: bash
         run: |
           mkdir -p /tmp/frozen-src
           tar -xJf .github/FROZEN-release.tar.xz -C /tmp/frozen-src --strip-components=1
           cd /tmp/frozen-src
-          echo '===== App capture references ====='
-          grep -nE 'captureMicWithAudio|startMic|startDisplay|captureSource|MicLoopbackFallback|onUseDevice|startListening|startCapture' src/App.tsx || true
-          echo '===== audioMatcher capture references ====='
-          grep -nE 'captureMicWithAudio|captureDisplayWithAudio|startMic|startDisplay|microphone|display' src/utils/audioMatcher.ts || true
-          echo '===== App nearby relevant blocks ====='
-          for n in $(grep -nE 'captureMicWithAudio|startMic|startDisplay|MicLoopbackFallback|onUseDevice' src/App.tsx | cut -d: -f1 | head -30); do
-            a=$((n>12?n-12:1)); b=$((n+35)); sed -n "${a},${b}p" src/App.tsx
-          done
-          echo '===== matcher source ====='
-          sed -n '1,300p' src/utils/audioMatcher.ts
+          echo '===== App 1725-1785 ====='; sed -n '1725,1785p' src/App.tsx
+          echo '===== App 200-215 ====='; sed -n '200,215p' src/App.tsx
+          echo '===== matcher 3650-3790 ====='; sed -n '3650,3790p' src/utils/audioMatcher.ts
+          echo '===== deploy workflow ====='; cat /home/runner/work/Frozen/Frozen/.github/workflows/deploy-pages.yml
+          echo '===== package scripts ====='; cat package.json
