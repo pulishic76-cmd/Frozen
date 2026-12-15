@@ -1,5 +1,8 @@
 name: Inspect FROZEN capture sources
 on:
+  push:
+    paths:
+      - '.github/workflows/inspect-capture.yml'
   workflow_dispatch:
 permissions:
   contents: read
