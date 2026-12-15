@@ -46,7 +46,7 @@ jobs:
           body = src.index('{', start)
           end = src.index('\n}', body) + 2
           signature = src[start:body]
-          replacement = signature + "{\n  throw new Error('Microphone capture is disabled in FROZEN. Only system/game audio capture is allowed.');\n}"
+          replacement = signature + "{\n  void deviceId;\n  void existingCtx;\n  void formatCaptureError;\n  void detectBrowser;\n  const unusedDiagnostics: CaptureDiagnostics | undefined = undefined;\n  void unusedDiagnostics;\n  throw new Error('Microphone capture is disabled in FROZEN. Only system/game audio capture is allowed.');\n}"
           mic.write_text(src[:start] + replacement + src[end:])
           # Remove the microphone picker component entirely; it must not enumerate or request mic devices.
           comp = root / 'src/components/MicLoopbackFallback.tsx'
